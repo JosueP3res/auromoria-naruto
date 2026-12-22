@@ -1,0 +1,132 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.+', changing: true
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'eclipse'
+apply plugin: 'maven-publish'
+
+version = '0.1.0-1.16.5'
+group = 'com.auromoria.naruto'
+archivesBaseName = 'auromoria_naruto'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
+
+println('Java: ' + System.getProperty('java.version') + ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ') Arch: ' + System.getProperty('os.arch'))
+
+minecraft {
+    mappings channel: 'official', version: '1.16.5'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                auromoria_naruto {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                auromoria_naruto {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        data {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            args '--mod', 'auromoria_naruto', '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+
+            mods {
+                auromoria_naruto {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    // Dependências locais (ex.: CustomNPCs 1.16.5 jar em libs/)
+    flatDir {
+        dirs 'libs'
+    }
+    mavenCentral()
+}
+
+dependencies {
+    // Forge 1.16.5-36.2.39 (compatível com Arclight 1.16.5 build 1.0.25-7cf92be3 e Forge 36.2.42)
+    minecraft 'net.minecraftforge:forge:1.16.5-36.2.39'
+
+    // Custom NPCs 1.16.5 em libs/
+    implementation fg.deobf('customnpcs:CustomNPCs:1.16.5-naruto')
+
+    // ToroHealth Damage Indicators (client-side, carregado em runtime para testes)
+    runtimeOnly fg.deobf('torocraft:torohealth:1.16.4-forge-4')
+
+    // Testes unitários (JUnit 5)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.3'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+jar {
+    manifest {
+        attributes([
+            "Specification-Title"     : "auromoria_naruto",
+            "Specification-Vendor"    : "Auromoria",
+            "Specification-Version"   : "1",
+            "Implementation-Title"    : project.name,
+            "Implementation-Version"  : "${version}",
+            "Implementation-Vendor"   : "Auromoria",
+            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('exportProfiles', JavaExec) {
+    group = 'balanceamento'
+    description = 'Exporta CSV de perfis x clas x pontos usando fórmulas reais do mod.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.auromoria.naruto.tools.ProfileExporter'
+    def argsList = [
+        '--profiles', (project.findProperty('profilesFile') ?: 'balanceamento/profiles.json').toString(),
+        '--toml', (project.findProperty('tomlFile') ?: 'D:/servidor_pausa_final/config/auromoria_naruto-common.toml').toString(),
+        '--out', (project.findProperty('outFile') ?: 'balanceamento/profiles_export.csv').toString()
+    ]
+    args argsList
+}

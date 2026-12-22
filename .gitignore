@@ -1,0 +1,36 @@
+# Gradle / Forge
+.gradle/
+build/
+run/
+out/
+logs/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+*.log
+
+.DS_Store
+Thumbs.db
+
+.env
+.env.*
+!.env.example

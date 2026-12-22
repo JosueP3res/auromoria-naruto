@@ -1,0 +1,38 @@
+{
+  "pointsMin": 0,
+  "pointsMax": 400,
+  "pointsStep": 5,
+  "passiveModes": ["none", "auto"],
+  "passiveBudget": {
+    "mode": "scaled_with_progression",
+    "statsTpShare": 0.60,
+    "passiveTpShare": 0.20,
+    "arcTpFlat": 1200,
+    "customPassives": []
+  },
+  "clans": ["sem_cla", "uchiha", "hyuga", "uzumaki", "senju"],
+  "equipments": [
+    {
+      "id": "none",
+      "damage": 0,
+      "defense": 0,
+      "vitalidadeBonus": 0,
+      "taijutsuBonus": 0,
+      "agilidadeBonus": 0,
+      "espiritoBonus": 0,
+      "ninjutsuBonus": 0
+    }
+  ],
+  "profiles": [
+    { "id": "hibrido",  "enabled": true,  "vit": 25,  "tai": 25,  "agi": 15, "esp": 15, "nin": 20 },
+    { "id": "tai_puro", "enabled": true,  "vit": 0,   "tai": 100, "agi": 0,  "esp": 0,  "nin": 0  },
+    { "id": "tai_vit",  "enabled": true,  "vit": 40,  "tai": 60,  "agi": 0,  "esp": 0,  "nin": 0  },
+    { "id": "nin_esp",  "enabled": true,  "vit": 0,   "tai": 0,   "agi": 0,  "esp": 30, "nin": 70 },
+    { "id": "vit_puro", "enabled": true,  "vit": 100, "tai": 0,   "agi": 0,  "esp": 0,  "nin": 0  },
+    { "id": "nin_puro", "enabled": true,  "vit": 0,   "tai": 0,   "agi": 0,  "esp": 0,  "nin": 100 },
+    { "id": "agi_tai",  "enabled": true,  "vit": 0,   "tai": 50,  "agi": 50, "esp": 0,  "nin": 0  },
+    { "id": "custom_1", "enabled": false, "vit": 0,   "tai": 0,   "agi": 0,  "esp": 0,  "nin": 0  },
+    { "id": "custom_2", "enabled": false, "vit": 0,   "tai": 0,   "agi": 0,  "esp": 0,  "nin": 0  },
+    { "id": "custom_3", "enabled": false, "vit": 0,   "tai": 0,   "agi": 0,  "esp": 0,  "nin": 0  }
+  ]
+}

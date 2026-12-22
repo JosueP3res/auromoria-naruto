@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="All Rights Reserved"
+
+[[mods]]
+    modId="auromoria_naruto"
+    version="${file.jarVersion}"
+    displayName="Auromoria Naruto"
+    description='''
+    Mod de Naruto para Minecraft 1.16.5 (Forge), projetado para compatibilidade com Custom NPCs e servidores híbridos Arclight.
+    '''
+
+[[dependencies.auromoria_naruto]]
+    modId="forge"
+    mandatory=true
+    versionRange="[36,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.auromoria_naruto]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.16.5]"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.auromoria_naruto]]
+    modId="customnpcs"
+    mandatory=false
+    versionRange="[1.16.5,)"
+    ordering="AFTER"
+    side="BOTH"

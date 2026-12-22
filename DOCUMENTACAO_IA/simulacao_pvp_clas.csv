@@ -1,0 +1,101 @@
+cenario,faixa_pts,cla_a,cla_b,win_rate_a_pct,duracao_media_s
+Simetrica_Atual,50,Sem Clã,Sem Clã,50.0,2.3
+Simetrica_Atual,50,Sem Clã,Uchiha,94.0,3.25
+Simetrica_Atual,50,Uchiha,Sem Clã,6.0,3.25
+Simetrica_Atual,50,Sem Clã,Hyuga,0.0,2.0
+Simetrica_Atual,50,Hyuga,Sem Clã,100.0,2.0
+Simetrica_Atual,50,Sem Clã,Uzumaki,50.0,4.3
+Simetrica_Atual,50,Uzumaki,Sem Clã,50.0,4.3
+Simetrica_Atual,50,Sem Clã,Senju,0.0,2.85
+Simetrica_Atual,50,Senju,Sem Clã,100.0,2.85
+Simetrica_Atual,50,Uchiha,Uchiha,50.0,3.66
+Simetrica_Atual,50,Uchiha,Hyuga,0.0,2.75
+Simetrica_Atual,50,Hyuga,Uchiha,100.0,2.75
+Simetrica_Atual,50,Uchiha,Uzumaki,0.0,4.87
+Simetrica_Atual,50,Uzumaki,Uchiha,100.0,4.87
+Simetrica_Atual,50,Uchiha,Senju,0.0,3.8
+Simetrica_Atual,50,Senju,Uchiha,100.0,3.8
+Simetrica_Atual,50,Hyuga,Hyuga,50.0,3.03
+Simetrica_Atual,50,Hyuga,Uzumaki,100.0,3.51
+Simetrica_Atual,50,Uzumaki,Hyuga,0.0,3.51
+Simetrica_Atual,50,Hyuga,Senju,100.0,3.52
+Simetrica_Atual,50,Senju,Hyuga,0.0,3.52
+Simetrica_Atual,50,Uzumaki,Uzumaki,50.0,8.3
+Simetrica_Atual,50,Uzumaki,Senju,0.0,5.36
+Simetrica_Atual,50,Senju,Uzumaki,100.0,5.36
+Simetrica_Atual,50,Senju,Senju,50.0,5.3
+Simetrica_Atual,100,Sem Clã,Sem Clã,50.0,3.02
+Simetrica_Atual,100,Sem Clã,Uchiha,97.2,3.16
+Simetrica_Atual,100,Uchiha,Sem Clã,2.8,3.16
+Simetrica_Atual,100,Sem Clã,Hyuga,6.2,2.31
+Simetrica_Atual,100,Hyuga,Sem Clã,93.8,2.31
+Simetrica_Atual,100,Sem Clã,Uzumaki,2.5,3.89
+Simetrica_Atual,100,Uzumaki,Sem Clã,97.5,3.89
+Simetrica_Atual,100,Sem Clã,Senju,0.0,3.89
+Simetrica_Atual,100,Senju,Sem Clã,100.0,3.89
+Simetrica_Atual,100,Uchiha,Uchiha,50.0,4.11
+Simetrica_Atual,100,Uchiha,Hyuga,4.2,2.19
+Simetrica_Atual,100,Hyuga,Uchiha,95.8,2.19
+Simetrica_Atual,100,Uchiha,Uzumaki,8.8,4.01
+Simetrica_Atual,100,Uzumaki,Uchiha,91.2,4.01
+Simetrica_Atual,100,Uchiha,Senju,0.0,3.96
+Simetrica_Atual,100,Senju,Uchiha,100.0,3.96
+Simetrica_Atual,100,Hyuga,Hyuga,50.0,2.09
+Simetrica_Atual,100,Hyuga,Uzumaki,99.5,3.27
+Simetrica_Atual,100,Uzumaki,Hyuga,0.5,3.27
+Simetrica_Atual,100,Hyuga,Senju,87.8,4.0
+Simetrica_Atual,100,Senju,Hyuga,12.2,4.0
+Simetrica_Atual,100,Uzumaki,Uzumaki,50.0,7.38
+Simetrica_Atual,100,Uzumaki,Senju,0.2,6.73
+Simetrica_Atual,100,Senju,Uzumaki,99.8,6.73
+Simetrica_Atual,100,Senju,Senju,50.0,7.41
+Simetrica_Atual,200,Sem Clã,Sem Clã,50.0,2.49
+Simetrica_Atual,200,Sem Clã,Uchiha,95.8,3.14
+Simetrica_Atual,200,Uchiha,Sem Clã,4.2,3.14
+Simetrica_Atual,200,Sem Clã,Hyuga,6.5,1.9
+Simetrica_Atual,200,Hyuga,Sem Clã,93.5,1.9
+Simetrica_Atual,200,Sem Clã,Uzumaki,2.5,3.01
+Simetrica_Atual,200,Uzumaki,Sem Clã,97.5,3.01
+Simetrica_Atual,200,Sem Clã,Senju,10.5,3.55
+Simetrica_Atual,200,Senju,Sem Clã,89.5,3.55
+Simetrica_Atual,200,Uchiha,Uchiha,50.0,4.69
+Simetrica_Atual,200,Uchiha,Hyuga,2.8,2.39
+Simetrica_Atual,200,Hyuga,Uchiha,97.2,2.39
+Simetrica_Atual,200,Uchiha,Uzumaki,6.0,2.94
+Simetrica_Atual,200,Uzumaki,Uchiha,94.0,2.94
+Simetrica_Atual,200,Uchiha,Senju,1.5,3.23
+Simetrica_Atual,200,Senju,Uchiha,98.5,3.23
+Simetrica_Atual,200,Hyuga,Hyuga,50.0,2.17
+Simetrica_Atual,200,Hyuga,Uzumaki,19.8,2.83
+Simetrica_Atual,200,Uzumaki,Hyuga,80.2,2.83
+Simetrica_Atual,200,Hyuga,Senju,77.8,3.34
+Simetrica_Atual,200,Senju,Hyuga,22.2,3.34
+Simetrica_Atual,200,Uzumaki,Uzumaki,50.0,6.41
+Simetrica_Atual,200,Uzumaki,Senju,3.0,5.44
+Simetrica_Atual,200,Senju,Uzumaki,97.0,5.44
+Simetrica_Atual,200,Senju,Senju,50.0,5.83
+Simetrica_Atual,400,Sem Clã,Sem Clã,50.0,2.46
+Simetrica_Atual,400,Sem Clã,Uchiha,79.2,2.76
+Simetrica_Atual,400,Uchiha,Sem Clã,20.8,2.76
+Simetrica_Atual,400,Sem Clã,Hyuga,10.2,1.89
+Simetrica_Atual,400,Hyuga,Sem Clã,89.8,1.89
+Simetrica_Atual,400,Sem Clã,Uzumaki,8.0,2.7
+Simetrica_Atual,400,Uzumaki,Sem Clã,92.0,2.7
+Simetrica_Atual,400,Sem Clã,Senju,17.0,3.42
+Simetrica_Atual,400,Senju,Sem Clã,83.0,3.42
+Simetrica_Atual,400,Uchiha,Uchiha,50.0,3.68
+Simetrica_Atual,400,Uchiha,Hyuga,3.8,1.31
+Simetrica_Atual,400,Hyuga,Uchiha,96.2,1.31
+Simetrica_Atual,400,Uchiha,Uzumaki,27.2,2.39
+Simetrica_Atual,400,Uzumaki,Uchiha,72.8,2.39
+Simetrica_Atual,400,Uchiha,Senju,24.2,2.78
+Simetrica_Atual,400,Senju,Uchiha,75.8,2.78
+Simetrica_Atual,400,Hyuga,Hyuga,50.0,2.17
+Simetrica_Atual,400,Hyuga,Uzumaki,17.0,2.77
+Simetrica_Atual,400,Uzumaki,Hyuga,83.0,2.77
+Simetrica_Atual,400,Hyuga,Senju,72.0,3.46
+Simetrica_Atual,400,Senju,Hyuga,28.0,3.46
+Simetrica_Atual,400,Uzumaki,Uzumaki,50.0,2.79
+Simetrica_Atual,400,Uzumaki,Senju,18.0,4.86
+Simetrica_Atual,400,Senju,Uzumaki,82.0,4.86
+Simetrica_Atual,400,Senju,Senju,50.0,5.36
