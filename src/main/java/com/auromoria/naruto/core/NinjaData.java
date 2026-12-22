@@ -37,6 +37,9 @@ public class NinjaData implements INinjaData {
     private static final String KEY_PAID_PASSIVE_TP = "PaidPassiveTp";
     private static final String KEY_SHARINGAN_ACTIVE = "SharinganActive";
     private static final String KEY_BYAKUGAN_ACTIVE = "ByakuganActive";
+    private static final String KEY_STAMINA = "CurrentStamina";
+    private static final String KEY_STAMINA_EXHAUSTED = "StaminaExhausted";
+    private static final String KEY_STAMINA_INITIALIZED = "StaminaInitialized";
 
     private int tpPoints = 0;
     private ClanType clan = ClanType.SEM_CLA;
@@ -46,6 +49,15 @@ public class NinjaData implements INinjaData {
     private final Map<NinjaStat, Integer> semClaFreeBonuses = new EnumMap<>(NinjaStat.class);
     private float currentChakra = 100.0F;
     private boolean chargingChakra = false;
+    private float currentStamina = NinjaFormulas.DEFAULT_BASE_MAX_STAMINA;
+    private boolean staminaExhausted = false;
+    private boolean staminaInitialized = false;
+    private transient float itemMaxStaminaBonus = 0.0F;
+    private transient long lastStaminaUseTick = -1_000_000L;
+    private transient long lastMeleeStaminaTick = -1_000_000L;
+    private transient long lastJumpStaminaTick = -1_000_000L;
+    private transient float lastSyncedStamina = -1.0F;
+    private transient boolean lastSyncedStaminaExhausted = false;
     private boolean sharinganActive = false;
     private long sharinganExpireTick = 0L;
     private boolean byakuganActive = false;
@@ -654,6 +666,169 @@ public class NinjaData implements INinjaData {
     @Override
     public void setChargingChakra(boolean charging) {
         this.chargingChakra = charging;
+    }
+
+    @Override
+    public float getCurrentStamina() {
+        return currentStamina;
+    }
+
+    @Override
+    public void setCurrentStamina(float value) {
+        float max = getMaxStamina();
+        this.currentStamina = NinjaFormulas.clampStamina(value, max);
+        this.staminaExhausted = NinjaFormulas.updateExhaustedState(
+            this.currentStamina,
+            this.staminaExhausted,
+            max,
+            getStaminaExhaustedRecoveryThreshold()
+        );
+        this.staminaInitialized = true;
+    }
+
+    @Override
+    public void addStamina(float delta) {
+        setCurrentStamina(this.currentStamina + delta);
+    }
+
+    @Override
+    public float getMaxStamina() {
+        return NinjaFormulas.calculateMaxStamina(
+            getBaseMaxStamina(),
+            getAttributeOrPassiveMaxStaminaBonus(),
+            itemMaxStaminaBonus
+        );
+    }
+
+    @Override
+    public void consumeStamina(float cost, long currentGameTime) {
+        this.lastStaminaUseTick = currentGameTime;
+        if (cost > 0.0F) {
+            setCurrentStamina(this.currentStamina - cost);
+        } else {
+            this.staminaInitialized = true;
+        }
+    }
+
+    @Override
+    public boolean isStaminaExhausted() {
+        return staminaExhausted;
+    }
+
+    @Override
+    public void setStaminaExhausted(boolean exhausted) {
+        this.staminaExhausted = exhausted;
+    }
+
+    @Override
+    public float getStaminaRegenPerSecond() {
+        return NinjaFormulas.calculateStaminaRegenPerSecond(
+            getBaseStaminaRegenPerSec(),
+            getStaminaRegenBonusPercent(),
+            getStaminaRegenFlatBonus()
+        );
+    }
+
+    @Override
+    public boolean canRegenerateStamina(long currentGameTime) {
+        return NinjaFormulas.canRegenerateStamina(
+            currentGameTime,
+            lastStaminaUseTick,
+            getStaminaRegenDelaySeconds()
+        );
+    }
+
+    @Override
+    public long getLastStaminaUseTick() {
+        return lastStaminaUseTick;
+    }
+
+    @Override
+    public boolean canConsumeMeleeStamina(long currentGameTime, int cooldownTicks) {
+        if (lastMeleeStaminaTick < 0L || currentGameTime < lastMeleeStaminaTick) {
+            return true;
+        }
+        return (currentGameTime - lastMeleeStaminaTick) >= Math.max(0, cooldownTicks);
+    }
+
+    @Override
+    public void recordMeleeStaminaUse(long currentGameTime) {
+        this.lastMeleeStaminaTick = currentGameTime;
+    }
+
+    @Override
+    public boolean tryConsumeJumpStamina(long currentGameTime, float cost) {
+        if (currentGameTime == lastJumpStaminaTick) {
+            return false;
+        }
+        this.lastJumpStaminaTick = currentGameTime;
+        consumeStamina(cost, currentGameTime);
+        return true;
+    }
+
+    @Override
+    public float getItemMaxStaminaBonus() {
+        return itemMaxStaminaBonus;
+    }
+
+    @Override
+    public void setItemMaxStaminaBonus(float bonus) {
+        this.itemMaxStaminaBonus = Float.isFinite(bonus) ? bonus : 0.0F;
+        clampStamina();
+    }
+
+    @Override
+    public void clearItemStaminaBonus() {
+        this.itemMaxStaminaBonus = 0.0F;
+        clampStamina();
+    }
+
+    @Override
+    public void ensureStaminaInitialized() {
+        if (!staminaInitialized) {
+            this.currentStamina = getMaxStamina();
+            this.staminaExhausted = false;
+            this.staminaInitialized = true;
+        }
+    }
+
+    @Override
+    public void refillStamina() {
+        this.currentStamina = getMaxStamina();
+        this.staminaExhausted = false;
+        this.staminaInitialized = true;
+        resetStaminaTimers();
+    }
+
+    @Override
+    public void resetStaminaTimers() {
+        this.lastStaminaUseTick = -1_000_000L;
+        this.lastMeleeStaminaTick = -1_000_000L;
+        this.lastJumpStaminaTick = -1_000_000L;
+    }
+
+    @Override
+    public boolean shouldSyncStamina() {
+        float max = getMaxStamina();
+        if (lastSyncedStamina < 0.0F) {
+            return true;
+        }
+        if (staminaExhausted != lastSyncedStaminaExhausted) {
+            return true;
+        }
+        if (currentStamina <= 0.0F && lastSyncedStamina > 0.0F) {
+            return true;
+        }
+        if (currentStamina >= max && lastSyncedStamina < max) {
+            return true;
+        }
+        return Math.abs(currentStamina - lastSyncedStamina) >= 0.45F;
+    }
+
+    @Override
+    public void markStaminaSynced() {
+        this.lastSyncedStamina = this.currentStamina;
+        this.lastSyncedStaminaExhausted = this.staminaExhausted;
     }
 
     @Override
@@ -1413,6 +1588,45 @@ public class NinjaData implements INinjaData {
             : 30.0F;
     }
 
+    protected float getBaseMaxStamina() {
+        return NarutoConfig.SPEC.isLoaded()
+            ? NarutoConfig.STAMINA_BASE_MAX.get().floatValue()
+            : NinjaFormulas.DEFAULT_BASE_MAX_STAMINA;
+    }
+
+    protected float getBaseStaminaRegenPerSec() {
+        return NarutoConfig.SPEC.isLoaded()
+            ? NarutoConfig.STAMINA_REGEN_PER_SEC.get().floatValue()
+            : NinjaFormulas.DEFAULT_STAMINA_REGEN_PER_SEC;
+    }
+
+    protected double getStaminaRegenDelaySeconds() {
+        return NarutoConfig.SPEC.isLoaded()
+            ? NarutoConfig.STAMINA_REGEN_DELAY_SECONDS.get()
+            : NinjaFormulas.DEFAULT_STAMINA_REGEN_DELAY_SEC;
+    }
+
+    protected float getStaminaExhaustedRecoveryThreshold() {
+        return NarutoConfig.SPEC.isLoaded()
+            ? NarutoConfig.STAMINA_EXHAUSTED_RECOVERY_THRESHOLD.get().floatValue()
+            : NinjaFormulas.DEFAULT_STAMINA_EXHAUSTED_THRESHOLD;
+    }
+
+    /**
+     * Ganchos preparados para futuras integrações de stamina (atributos, passivas, equipamentos).
+     */
+    protected float getAttributeOrPassiveMaxStaminaBonus() {
+        return 0.0F;
+    }
+
+    protected float getStaminaRegenBonusPercent() {
+        return 0.0F;
+    }
+
+    protected float getStaminaRegenFlatBonus() {
+        return 0.0F;
+    }
+
     /**
      * Gancho para passivas ou buffs concederem resistência elemental/física.
      */
@@ -1780,10 +1994,23 @@ public class NinjaData implements INinjaData {
             itemStatBonuses.put(stat, 0);
         }
         this.currentChakra = getMaxChakra();
+        clearItemStaminaBonus();
+        refillStamina();
     }
 
     private void clampChakra() {
         this.currentChakra = Math.max(0.0F, Math.min(getMaxChakra(), this.currentChakra));
+    }
+
+    private void clampStamina() {
+        float max = getMaxStamina();
+        this.currentStamina = NinjaFormulas.clampStamina(this.currentStamina, max);
+        this.staminaExhausted = NinjaFormulas.updateExhaustedState(
+            this.currentStamina,
+            this.staminaExhausted,
+            max,
+            getStaminaExhaustedRecoveryThreshold()
+        );
     }
 
     @Override
@@ -1794,6 +2021,9 @@ public class NinjaData implements INinjaData {
         nbt.putBoolean(KEY_CHOSEN_CLAN, hasChosenClan);
         nbt.putBoolean(KEY_STARTER_TP, starterTpGranted);
         nbt.putFloat(KEY_CHAKRA, currentChakra);
+        nbt.putFloat(KEY_STAMINA, currentStamina);
+        nbt.putBoolean(KEY_STAMINA_EXHAUSTED, staminaExhausted);
+        nbt.putBoolean(KEY_STAMINA_INITIALIZED, staminaInitialized);
 
         CompoundNBT statsNbt = new CompoundNBT();
         for (NinjaStat stat : NinjaStat.values()) {
@@ -1882,6 +2112,20 @@ public class NinjaData implements INinjaData {
 
         this.currentChakra = nbt.contains(KEY_CHAKRA) ? nbt.getFloat(KEY_CHAKRA) : getMaxChakra();
         clampChakra();
+
+        this.itemMaxStaminaBonus = 0.0F;
+        boolean hasSavedStamina = nbt.contains(KEY_STAMINA)
+            && (!nbt.contains(KEY_STAMINA_INITIALIZED) || nbt.getBoolean(KEY_STAMINA_INITIALIZED));
+        if (hasSavedStamina) {
+            this.currentStamina = nbt.getFloat(KEY_STAMINA);
+            this.staminaExhausted = nbt.getBoolean(KEY_STAMINA_EXHAUSTED);
+            this.staminaInitialized = true;
+            clampStamina();
+        } else {
+            this.currentStamina = getMaxStamina();
+            this.staminaExhausted = false;
+            this.staminaInitialized = nbt.contains(KEY_STAMINA_INITIALIZED) && nbt.getBoolean(KEY_STAMINA_INITIALIZED);
+        }
     }
 
     @Override

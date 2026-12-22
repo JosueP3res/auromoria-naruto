@@ -22,6 +22,8 @@ import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.Food;
+import net.minecraft.item.ItemStack;
 import net.minecraft.particles.BlockParticleData;
 import net.minecraft.particles.ParticleTypes;
 import net.minecraft.particles.RedstoneParticleData;
@@ -30,6 +32,7 @@ import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.EffectType;
 import net.minecraft.potion.Effects;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.SoundCategory;
@@ -44,12 +47,15 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.PotionEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -95,8 +101,48 @@ public final class NinjaEvents {
     private static final RedstoneParticleData WOOD_BARK_PARTICLE = new RedstoneParticleData(0.45F, 0.28F, 0.14F, 1.15F);
     private static final RedstoneParticleData WOOD_LEAF_PARTICLE = new RedstoneParticleData(0.24F, 0.72F, 0.34F, 1.15F);
     private static Field effectDurationField;
+    private static final ThreadLocal<Integer> SKILL_DAMAGE_SCOPE_DEPTH = ThreadLocal.withInitial(() -> 0);
+    private static final ThreadLocal<Integer> MOD_HEAL_SCOPE_DEPTH = ThreadLocal.withInitial(() -> 0);
 
     private NinjaEvents() {
+    }
+
+    public static void healFromMod(PlayerEntity player, float amount) {
+        if (player == null || amount <= 0.0F) {
+            return;
+        }
+        MOD_HEAL_SCOPE_DEPTH.set(MOD_HEAL_SCOPE_DEPTH.get() + 1);
+        try {
+            player.heal(amount);
+        } finally {
+            int next = Math.max(0, MOD_HEAL_SCOPE_DEPTH.get() - 1);
+            if (next == 0) {
+                MOD_HEAL_SCOPE_DEPTH.remove();
+            } else {
+                MOD_HEAL_SCOPE_DEPTH.set(next);
+            }
+        }
+    }
+
+    private static boolean isInsideModHealScope() {
+        return MOD_HEAL_SCOPE_DEPTH.get() > 0;
+    }
+
+    public static void enterSkillDamageScope() {
+        SKILL_DAMAGE_SCOPE_DEPTH.set(SKILL_DAMAGE_SCOPE_DEPTH.get() + 1);
+    }
+
+    public static void exitSkillDamageScope() {
+        int next = Math.max(0, SKILL_DAMAGE_SCOPE_DEPTH.get() - 1);
+        if (next == 0) {
+            SKILL_DAMAGE_SCOPE_DEPTH.remove();
+        } else {
+            SKILL_DAMAGE_SCOPE_DEPTH.set(next);
+        }
+    }
+
+    private static boolean isInsideSkillDamageScope() {
+        return SKILL_DAMAGE_SCOPE_DEPTH.get() > 0;
     }
 
     public static int adjustControlDuration(Entity attacker, int baseTicks) {
@@ -668,8 +714,11 @@ public final class NinjaEvents {
                 newData.resetConsecutiveCastTracker();
                 newData.resetCombatPassiveTimers();
                 newData.clearItemStatBonuses();
+                newData.clearItemStaminaBonus();
+                newData.resetStaminaTimers();
                 if (event.isWasDeath()) {
                     newData.setCurrentChakra(newData.getMaxChakra());
+                    newData.refillStamina();
                 }
             })
         );
@@ -689,6 +738,9 @@ public final class NinjaEvents {
             data.resetConsecutiveCastTracker();
             data.resetCombatPassiveTimers();
             data.clearItemStatBonuses();
+            data.clearItemStaminaBonus();
+            data.resetStaminaTimers();
+            data.ensureStaminaInitialized();
             if (!data.isStarterTpGranted()) {
                 int starter = NarutoConfig.STARTING_TP.get();
                 if (starter > 0) {
@@ -714,6 +766,8 @@ public final class NinjaEvents {
             data.resetConsecutiveCastTracker();
             data.resetCombatPassiveTimers();
             data.clearItemStatBonuses();
+            data.clearItemStaminaBonus();
+            data.resetStaminaTimers();
             NinjaStatApplier.apply(event.getPlayer(), data);
             NinjaStatApplier.applyChargingModifier(event.getPlayer(), false);
             NinjaStatApplier.applyStoneArmorModifier(event.getPlayer(), false);
@@ -738,6 +792,8 @@ public final class NinjaEvents {
             data.resetConsecutiveCastTracker();
             data.resetCombatPassiveTimers();
             data.clearItemStatBonuses();
+            data.clearItemStaminaBonus();
+            data.resetStaminaTimers();
         });
         syncAndApply(event.getPlayer());
     }
@@ -882,7 +938,7 @@ public final class NinjaEvents {
                 float pulses = (float) Math.max(1.0D, durSec * 2.0D);
                 float hpRestore = player.getMaxHealth() * (NarutoConfig.UZUMAKI_FOLEGO_HP_RESTORE_PERCENT.get().floatValue() / 100.0F) / pulses;
                 float ckRestore = data.getMaxChakra() * (NarutoConfig.UZUMAKI_FOLEGO_CHAKRA_RESTORE_PERCENT.get().floatValue() / 100.0F) / pulses;
-                player.heal(hpRestore);
+                healFromMod(player, hpRestore);
                 data.addChakra(ckRestore);
                 chakraChanged = true;
                 if (player.level instanceof ServerWorld) {
@@ -940,7 +996,7 @@ public final class NinjaEvents {
                     float maxHealSec = NarutoConfig.SENJU_MOKUTON_FLORESTA_MAX_HEAL_PER_SEC.get().floatValue();
                     float cappedHealSec = maxHealSec > 0.0F ? Math.min(maxHealSec, healSec) : healSec;
                     if (cappedHealSec > 0.0F) {
-                        player.heal(cappedHealSec * 0.5F);
+                        healFromMod(player, cappedHealSec * 0.5F);
                     }
                 }
             } else if (data.getWoodForestExpireTick() > 0L && now >= data.getWoodForestExpireTick()) {
@@ -1007,7 +1063,7 @@ public final class NinjaEvents {
                             float maxHealSec = NarutoConfig.SENJU_ASHURA_MAX_HEAL_PER_SEC.get().floatValue();
                             float cappedHealSec = maxHealSec > 0.0F ? Math.min(maxHealSec, healSec) : healSec;
                             if (cappedHealSec > 0.0F) {
-                                player.heal(cappedHealSec * 0.5F);
+                                healFromMod(player, cappedHealSec * 0.5F);
                             }
                         }
                         if (player.level instanceof ServerWorld) {
@@ -1026,7 +1082,7 @@ public final class NinjaEvents {
                             float maxHpSec = NarutoConfig.SENJU_HARMONIA_MAX_HP_PER_SEC.get().floatValue();
                             float cappedHpSec = maxHpSec > 0.0F ? Math.min(maxHpSec, hpSec) : hpSec;
                             if (cappedHpSec > 0.0F) {
-                                player.heal(cappedHpSec * 0.5F);
+                                healFromMod(player, cappedHpSec * 0.5F);
                             }
                         }
                         if (!sealed && !isChakraRegenBlocked(player, now) && data.getCurrentChakra() < data.getMaxChakra()) {
@@ -1106,12 +1162,29 @@ public final class NinjaEvents {
                 ModNetwork.syncSkillState(player, data);
             }
 
+            if (NarutoConfig.STAMINA_ENABLED.get()) {
+                data.ensureStaminaInitialized();
+                boolean exempt = player.abilities.instabuild || player.isSpectator();
+                if (!exempt && player.isSprinting() && !player.isPassenger()) {
+                    float sprintCostPerTick = NarutoConfig.STAMINA_SPRINT_COST_PER_SEC.get().floatValue() / 20.0F;
+                    data.consumeStamina(sprintCostPerTick, now);
+                } else if (data.getCurrentStamina() < data.getMaxStamina() && data.canRegenerateStamina(now)) {
+                    float regenPerTick = data.getStaminaRegenPerSecond() / 20.0F;
+                    if (regenPerTick > 0.0F) {
+                        data.addStamina(regenPerTick);
+                    }
+                }
+                if (data.shouldSyncStamina()) {
+                    ModNetwork.syncStamina(player, data);
+                }
+            }
+
             if (player.tickCount % 20 == 0 && player.getHealth() < player.getMaxHealth()) {
                 net.minecraft.nbt.CompoundNBT tag = player.getPersistentData();
                 if (tag.getLong(NBT_SENJU_REGEN_UNTIL) > now) {
                     float pctSec = tag.getFloat(NBT_SENJU_REGEN_PCT_SEC);
                     if (pctSec > 0.0F) {
-                        player.heal(Math.max(0.25F, player.getMaxHealth() * pctSec));
+                        healFromMod(player, Math.max(0.25F, player.getMaxHealth() * pctSec));
                     }
                 }
             }
@@ -1124,7 +1197,7 @@ public final class NinjaEvents {
                     0.25F,
                     player.getMaxHealth() * NarutoConfig.VIGOR_SHINOBI_REGEN_PERCENT_PER_2S.get().floatValue()
                 );
-                player.heal(healAmt);
+                healFromMod(player, healAmt);
             }
         });
     }
@@ -1637,6 +1710,84 @@ public final class NinjaEvents {
     }
 
     @SubscribeEvent
+    public static void onLivingJump(LivingEvent.LivingJumpEvent event) {
+        LivingEntity entity = event.getEntityLiving();
+        if (entity == null || entity.level.isClientSide || !(entity instanceof ServerPlayerEntity)) {
+            return;
+        }
+        if (!NarutoConfig.STAMINA_ENABLED.get()) {
+            return;
+        }
+        ServerPlayerEntity player = (ServerPlayerEntity) entity;
+        if (!player.isAlive() || player.abilities.instabuild || player.isSpectator()) {
+            return;
+        }
+        long now = player.level.getGameTime();
+        float jumpCost = NarutoConfig.STAMINA_JUMP_COST.get().floatValue();
+        NinjaDataCapability.get(player).ifPresent(data -> {
+            if (data.tryConsumeJumpStamina(now, jumpCost) && data.shouldSyncStamina()) {
+                ModNetwork.syncStamina(player, data);
+            }
+        });
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLivingDamageStamina(LivingDamageEvent event) {
+        if (event.isCanceled() || event.getAmount() <= 0.0F || isInsideSkillDamageScope()) {
+            return;
+        }
+        LivingEntity victim = event.getEntityLiving();
+        if (victim == null || victim.level.isClientSide || !victim.isAlive()) {
+            return;
+        }
+        if (!NarutoConfig.STAMINA_ENABLED.get()) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        if (!isDirectPhysicalPlayerAttack(source, victim)) {
+            return;
+        }
+        ServerPlayerEntity attacker = (ServerPlayerEntity) source.getDirectEntity();
+        if (attacker.abilities.instabuild || attacker.isSpectator()) {
+            return;
+        }
+        long now = attacker.level.getGameTime();
+        int cooldownTicks = NarutoConfig.STAMINA_MELEE_COOLDOWN_TICKS.get();
+        float meleeCost = NarutoConfig.STAMINA_MELEE_ATTACK_COST.get().floatValue();
+        NinjaDataCapability.get(attacker).ifPresent(data -> {
+            if (data.canConsumeMeleeStamina(now, cooldownTicks)) {
+                data.recordMeleeStaminaUse(now);
+                data.consumeStamina(meleeCost, now);
+                if (data.shouldSyncStamina()) {
+                    ModNetwork.syncStamina(attacker, data);
+                }
+            }
+        });
+    }
+
+    public static boolean isDirectPhysicalPlayerAttack(DamageSource source, LivingEntity victim) {
+        if (source == null || !(source.getDirectEntity() instanceof ServerPlayerEntity)) {
+            return false;
+        }
+        ServerPlayerEntity attacker = (ServerPlayerEntity) source.getDirectEntity();
+        boolean isThorns = source instanceof EntityDamageSource && ((EntityDamageSource) source).isThorns();
+        return NinjaFormulas.isDirectPhysicalPlayerAttack(
+            source.getMsgId(),
+            true,
+            source.getEntity() == attacker,
+            attacker == victim,
+            source instanceof ElementalDamageSource,
+            source.isProjectile(),
+            source.isMagic(),
+            source.isExplosion(),
+            source.isFire(),
+            source.isBypassInvul(),
+            isThorns,
+            isInsideSkillDamageScope()
+        );
+    }
+
+    @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent event) {
         LivingEntity victim = event.getEntityLiving();
         if (victim.level.isClientSide || !(victim instanceof ServerPlayerEntity)) {
@@ -1719,6 +1870,8 @@ public final class NinjaEvents {
                 data.clearWoodForest();
                 data.resetCombatPassiveTimers();
                 data.clearItemStatBonuses();
+                data.clearItemStaminaBonus();
+                data.resetStaminaTimers();
                 NinjaStatApplier.apply((PlayerEntity) event.getEntityLiving(), data);
             });
             NinjaStatApplier.applyStoneArmorModifier((PlayerEntity) event.getEntityLiving(), false);
@@ -1868,12 +2021,74 @@ public final class NinjaEvents {
     }
 
     @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (!NarutoConfig.SPEC.isLoaded() || !NarutoConfig.FOOD_ALLOW_EAT_WHEN_HURT.get()) {
+            return;
+        }
+        PlayerEntity player = event.getPlayer();
+        ItemStack stack = event.getItemStack();
+        if (player == null || stack.isEmpty() || !stack.getItem().isEdible()) {
+            return;
+        }
+        Food food = stack.getItem().getFoodProperties();
+        if (food == null || food.getNutrition() <= 0 || player.abilities.instabuild || !player.isAlive()) {
+            return;
+        }
+        if (player.getHealth() < player.getMaxHealth() && !player.canEat(false)) {
+            player.startUsingItem(event.getHand());
+            event.setCancellationResult(ActionResultType.CONSUME);
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onUseItemFinish(LivingEntityUseItemEvent.Finish event) {
+        LivingEntity entity = event.getEntityLiving();
+        if (!(entity instanceof ServerPlayerEntity) || entity.level.isClientSide || !entity.isAlive()) {
+            return;
+        }
+        ItemStack stack = event.getItem();
+        if (stack.isEmpty() || !stack.getItem().isEdible()) {
+            return;
+        }
+        Food food = stack.getItem().getFoodProperties();
+        if (food == null || food.getNutrition() <= 0) {
+            return;
+        }
+        float pctPerNutrition = NarutoConfig.SPEC.isLoaded()
+            ? NarutoConfig.FOOD_EAT_HEAL_PERCENT_PER_NUTRITION.get().floatValue()
+            : 0.50F;
+        if (pctPerNutrition > 0.0F && entity.getHealth() < entity.getMaxHealth()) {
+            float healAmt = NinjaFormulas.calculateFoodEatHeal(entity.getMaxHealth(), food.getNutrition(), pctPerNutrition);
+            if (healAmt > 0.0F) {
+                healFromMod((ServerPlayerEntity) entity, healAmt);
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onLivingHeal(LivingHealEvent event) {
         LivingEntity entity = event.getEntityLiving();
         if (entity == null || entity.level.isClientSide || event.getAmount() <= 0.0F || !(entity instanceof PlayerEntity)) {
             return;
         }
-        NinjaDataCapability.get((PlayerEntity) entity).ifPresent(data -> {
+        PlayerEntity player = (PlayerEntity) entity;
+        if (!isInsideModHealScope()
+            && !player.hasEffect(Effects.REGENERATION)
+            && player.getFoodData().getFoodLevel() >= 18
+            && event.getAmount() <= 1.05F) {
+            float scaleMult = NarutoConfig.SPEC.isLoaded()
+                ? NarutoConfig.FOOD_NATURAL_REGEN_SCALE_MULT.get().floatValue()
+                : 0.15F;
+            if (scaleMult > 0.0F) {
+                event.setAmount(NinjaFormulas.calculateScaledFoodNaturalRegen(
+                    event.getAmount(),
+                    player.getMaxHealth(),
+                    scaleMult
+                ));
+            }
+        }
+        NinjaDataCapability.get(player).ifPresent(data -> {
             if (data.hasPassive(PassiveRegistry.SENJU_SEIVA_VITAL)) {
                 float bonusPct = NarutoConfig.SENJU_SEIVA_VITAL_HEAL_BONUS_PERCENT.get().floatValue();
                 float maxBonusHp = NarutoConfig.SENJU_SEIVA_VITAL_MAX_BONUS_HP_PER_HEAL.get().floatValue();

@@ -947,4 +947,18 @@ class NinjaFormulasTest {
         );
         assertTrue(sim.jutsus.stream().anyMatch(j -> SkillRegistry.SENJU_MOKUTON_LANCA.equals(j.id)));
     }
+
+    @Test
+    void foodHealingAndNaturalRegenScaleCleanlyWithRpgMaxHealth() {
+        // Bife (nutrição 8) em personagem com 500 HP e 0.5%/ponto => 4% de 500 = 20 HP
+        assertEquals(20.0F, NinjaFormulas.calculateFoodEatHeal(500.0F, 8, 0.50F), 0.001F);
+        // Pão (nutrição 5) em personagem inicial 20 HP => piso mínimo 0.25*5 = 1.25 HP (percentual seria 0.5 HP)
+        assertEquals(1.25F, NinjaFormulas.calculateFoodEatHeal(20.0F, 5, 0.50F), 0.001F);
+        assertEquals(0.0F, NinjaFormulas.calculateFoodEatHeal(500.0F, 0, 0.50F), 0.001F);
+
+        // Regeneração natural da fome: 20 HP mantém 1.0 HP vanilla; 500 HP com fator 0.15 => 3.75 HP por pulso
+        assertEquals(1.0F, NinjaFormulas.calculateScaledFoodNaturalRegen(1.0F, 20.0F, 0.15F), 0.001F);
+        assertEquals(3.75F, NinjaFormulas.calculateScaledFoodNaturalRegen(1.0F, 500.0F, 0.15F), 0.001F);
+        assertEquals(1.0F, NinjaFormulas.calculateScaledFoodNaturalRegen(1.0F, 500.0F, 0.0F), 0.001F);
+    }
 }

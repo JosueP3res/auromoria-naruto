@@ -27,6 +27,9 @@ public final class ClientNinjaData {
     private static double syncedCombatRegenDelaySeconds = NinjaFormulas.DEFAULT_COMBAT_REGEN_DELAY_SEC;
     private static int syncedItemStatCapPercent = 0;
     private static int syncedItemStatCapMin = 20;
+    private static boolean syncedStaminaEnabled = true;
+    private static float syncedStaminaBaseMax = NinjaFormulas.DEFAULT_BASE_MAX_STAMINA;
+    private static float syncedStaminaExhaustedThreshold = NinjaFormulas.DEFAULT_STAMINA_EXHAUSTED_THRESHOLD;
 
     private static final INinjaData CACHED_DATA = new NinjaData() {
         @Override
@@ -98,6 +101,16 @@ public final class ClientNinjaData {
         protected int getItemStatBonusCapMin() {
             return syncedItemStatCapMin;
         }
+
+        @Override
+        protected float getBaseMaxStamina() {
+            return syncedStaminaBaseMax;
+        }
+
+        @Override
+        protected float getStaminaExhaustedRecoveryThreshold() {
+            return syncedStaminaExhaustedThreshold;
+        }
     };
 
     private ClientNinjaData() {
@@ -121,7 +134,11 @@ public final class ClientNinjaData {
         double combatRegenDelaySeconds,
         int itemStatCapPercent,
         int itemStatCapMin,
-        int[] itemStatBonuses
+        int[] itemStatBonuses,
+        boolean staminaEnabled,
+        float staminaBaseMax,
+        float staminaExhaustedThreshold,
+        float itemMaxStaminaBonus
     ) {
         syncedCostBase = Math.max(1, costBase);
         syncedCostInterval = Math.max(1, costInterval);
@@ -139,6 +156,9 @@ public final class ClientNinjaData {
         syncedCombatRegenDelaySeconds = Math.max(0.0D, combatRegenDelaySeconds);
         syncedItemStatCapPercent = Math.max(0, itemStatCapPercent);
         syncedItemStatCapMin = Math.max(0, itemStatCapMin);
+        syncedStaminaEnabled = staminaEnabled;
+        syncedStaminaBaseMax = Math.max(1.0F, staminaBaseMax);
+        syncedStaminaExhaustedThreshold = Math.max(0.0F, staminaExhaustedThreshold);
 
         boolean charging = CACHED_DATA.isChargingChakra();
         boolean sharingan = CACHED_DATA.isSharinganActive();
@@ -160,6 +180,7 @@ public final class ClientNinjaData {
                 CACHED_DATA.setItemStatBonus(stats[i], itemStatBonuses[i]);
             }
         }
+        CACHED_DATA.setItemMaxStaminaBonus(itemMaxStaminaBonus);
 
         CACHED_DATA.setChargingChakra(charging);
         CACHED_DATA.setSharinganActive(sharingan);
@@ -176,6 +197,15 @@ public final class ClientNinjaData {
     public static void applyChakraSync(float currentChakra, boolean charging) {
         CACHED_DATA.setCurrentChakra(currentChakra);
         CACHED_DATA.setChargingChakra(charging);
+    }
+
+    public static void applyStaminaSync(float currentStamina, boolean exhausted) {
+        CACHED_DATA.setStaminaExhausted(exhausted);
+        CACHED_DATA.setCurrentStamina(currentStamina);
+    }
+
+    public static boolean isStaminaEnabled() {
+        return syncedStaminaEnabled;
     }
 
     public static void applySkillStateSync(

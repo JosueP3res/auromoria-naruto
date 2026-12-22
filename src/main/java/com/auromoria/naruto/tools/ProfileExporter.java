@@ -883,8 +883,8 @@ public final class ProfileExporter {
         // Cura instantânea/burst por uso (Vitalidade Senju + Fôlego Uzumaki + Floresta total)
         double burstHeal = 0.0D;
         boolean hasSeiva = data.hasPassive(PassiveRegistry.SENJU_SEIVA_VITAL);
-        float seivaPct = cfg ? NarutoConfig.SENJU_SEIVA_VITAL_HEAL_BONUS_PERCENT.get().floatValue() : 20.0F;
-        float seivaCap = cfg ? NarutoConfig.SENJU_SEIVA_VITAL_MAX_BONUS_HP_PER_HEAL.get().floatValue() : 8.0F;
+        float seivaPct = cfg ? NarutoConfig.SENJU_SEIVA_VITAL_HEAL_BONUS_PERCENT.get().floatValue() : 12.0F;
+        float seivaCap = cfg ? NarutoConfig.SENJU_SEIVA_VITAL_MAX_BONUS_HP_PER_HEAL.get().floatValue() : 4.0F;
         if (data.hasSkill(SkillRegistry.SENJU_VITALIDADE_FLORESTA)) {
             float instant = NinjaFormulas.calculateSenjuHealAmount(
                 (float) maxHp,
@@ -913,7 +913,7 @@ public final class ProfileExporter {
         // Cura sustentada/s (Vigor Shinobi + Modo Ashura)
         double sustHps = 0.0D;
         if (data.hasPassive(PassiveRegistry.REGENERACAO_CELULAR)) {
-            double per2s = maxHp * (cfg ? NarutoConfig.VIGOR_SHINOBI_REGEN_PERCENT_PER_2S.get() : 0.005D);
+            double per2s = maxHp * (cfg ? NarutoConfig.VIGOR_SHINOBI_REGEN_PERCENT_PER_2S.get() : 0.002D);
             sustHps += NinjaFormulas.calculateBoostedHealAmount((float) per2s, hasSeiva, seivaPct, seivaCap) / 2.0D;
         }
         if (data.hasSkill(SkillRegistry.SENJU_MODO_ASHURA)) {

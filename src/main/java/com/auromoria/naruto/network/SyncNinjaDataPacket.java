@@ -31,6 +31,10 @@ public class SyncNinjaDataPacket {
     private final int itemStatCapPercent;
     private final int itemStatCapMin;
     private final int[] itemStatBonuses;
+    private final boolean staminaEnabled;
+    private final float staminaBaseMax;
+    private final float staminaExhaustedThreshold;
+    private final float itemMaxStaminaBonus;
 
     public SyncNinjaDataPacket(CompoundNBT data) {
         this(data, null);
@@ -55,7 +59,11 @@ public class SyncNinjaDataPacket {
             NarutoConfig.COMBAT_REGEN_DELAY_SECONDS.get(),
             NarutoConfig.ITEM_STAT_BONUS_CAP_PERCENT.get(),
             NarutoConfig.ITEM_STAT_BONUS_CAP_MIN.get(),
-            extractItemStatBonuses(ninjaData)
+            extractItemStatBonuses(ninjaData),
+            NarutoConfig.STAMINA_ENABLED.get(),
+            NarutoConfig.STAMINA_BASE_MAX.get().floatValue(),
+            NarutoConfig.STAMINA_EXHAUSTED_RECOVERY_THRESHOLD.get().floatValue(),
+            ninjaData != null ? ninjaData.getItemMaxStaminaBonus() : 0.0F
         );
     }
 
@@ -88,7 +96,11 @@ public class SyncNinjaDataPacket {
         double combatRegenDelaySeconds,
         int itemStatCapPercent,
         int itemStatCapMin,
-        int[] itemStatBonuses
+        int[] itemStatBonuses,
+        boolean staminaEnabled,
+        float staminaBaseMax,
+        float staminaExhaustedThreshold,
+        float itemMaxStaminaBonus
     ) {
         this.data = data == null ? new CompoundNBT() : data;
         this.costBase = costBase;
@@ -112,6 +124,10 @@ public class SyncNinjaDataPacket {
         if (itemStatBonuses != null) {
             System.arraycopy(itemStatBonuses, 0, this.itemStatBonuses, 0, Math.min(len, itemStatBonuses.length));
         }
+        this.staminaEnabled = staminaEnabled;
+        this.staminaBaseMax = staminaBaseMax;
+        this.staminaExhaustedThreshold = staminaExhaustedThreshold;
+        this.itemMaxStaminaBonus = itemMaxStaminaBonus;
     }
 
     public static void encode(SyncNinjaDataPacket msg, PacketBuffer buf) {
@@ -135,6 +151,10 @@ public class SyncNinjaDataPacket {
         for (int bonus : msg.itemStatBonuses) {
             buf.writeVarInt(Math.max(0, bonus));
         }
+        buf.writeBoolean(msg.staminaEnabled);
+        buf.writeFloat(msg.staminaBaseMax);
+        buf.writeFloat(msg.staminaExhaustedThreshold);
+        buf.writeFloat(msg.itemMaxStaminaBonus);
     }
 
     public static SyncNinjaDataPacket decode(PacketBuffer buf) {
@@ -159,11 +179,16 @@ public class SyncNinjaDataPacket {
         for (int i = 0; i < itemBonuses.length; i++) {
             itemBonuses[i] = buf.readVarInt();
         }
+        boolean staminaEnabled = buf.readBoolean();
+        float staminaBaseMax = buf.readFloat();
+        float staminaExhaustedThreshold = buf.readFloat();
+        float itemMaxStaminaBonus = buf.readFloat();
         return new SyncNinjaDataPacket(
             nbt, costBase, costInterval, costIncrease, maxElem,
             clanBase, clanPct, semCla, s, c, k,
             espCk, chgMult, cbtMult, cbtDelay,
-            capPct, capMin, itemBonuses
+            capPct, capMin, itemBonuses,
+            staminaEnabled, staminaBaseMax, staminaExhaustedThreshold, itemMaxStaminaBonus
         );
     }
 
@@ -176,7 +201,8 @@ public class SyncNinjaDataPacket {
                     msg.clanBonusBase, msg.clanBonusPercent, msg.semClaTpDiscount,
                     msg.statCurveScaleS, msg.statCurveCoefC, msg.jutsuCostNinScaleK,
                     msg.espMaxChakraPerPoint, msg.chargeRateMult, msg.combatRegenMult, msg.combatRegenDelaySeconds,
-                    msg.itemStatCapPercent, msg.itemStatCapMin, msg.itemStatBonuses
+                    msg.itemStatCapPercent, msg.itemStatCapMin, msg.itemStatBonuses,
+                    msg.staminaEnabled, msg.staminaBaseMax, msg.staminaExhaustedThreshold, msg.itemMaxStaminaBonus
                 )
             )
         );

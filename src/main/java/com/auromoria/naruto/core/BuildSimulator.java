@@ -442,8 +442,8 @@ public final class BuildSimulator {
             healAmt = NinjaFormulas.calculateBoostedHealAmount(
                 healAmt,
                 hasSeivaVital,
-                cfg ? NarutoConfig.SENJU_SEIVA_VITAL_HEAL_BONUS_PERCENT.get().floatValue() : 20.0F,
-                cfg ? NarutoConfig.SENJU_SEIVA_VITAL_MAX_BONUS_HP_PER_HEAL.get().floatValue() : 8.0F
+                cfg ? NarutoConfig.SENJU_SEIVA_VITAL_HEAL_BONUS_PERCENT.get().floatValue() : 12.0F,
+                cfg ? NarutoConfig.SENJU_SEIVA_VITAL_MAX_BONUS_HP_PER_HEAL.get().floatValue() : 4.0F
             );
             float woodLanceDmg = NinjaFormulas.calculateWoodLanceDamage(
                 cfg ? NarutoConfig.SENJU_MOKUTON_LANCA_DAMAGE_BASE.get().floatValue() : 7.5F,

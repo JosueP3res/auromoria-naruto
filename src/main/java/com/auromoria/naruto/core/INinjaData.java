@@ -111,6 +111,48 @@ public interface INinjaData {
 
     void setChargingChakra(boolean charging);
 
+    float getCurrentStamina();
+
+    void setCurrentStamina(float value);
+
+    void addStamina(float delta);
+
+    float getMaxStamina();
+
+    void consumeStamina(float cost, long currentGameTime);
+
+    boolean isStaminaExhausted();
+
+    void setStaminaExhausted(boolean exhausted);
+
+    float getStaminaRegenPerSecond();
+
+    boolean canRegenerateStamina(long currentGameTime);
+
+    long getLastStaminaUseTick();
+
+    boolean canConsumeMeleeStamina(long currentGameTime, int cooldownTicks);
+
+    void recordMeleeStaminaUse(long currentGameTime);
+
+    boolean tryConsumeJumpStamina(long currentGameTime, float cost);
+
+    float getItemMaxStaminaBonus();
+
+    void setItemMaxStaminaBonus(float bonus);
+
+    void clearItemStaminaBonus();
+
+    void ensureStaminaInitialized();
+
+    void refillStamina();
+
+    void resetStaminaTimers();
+
+    boolean shouldSyncStamina();
+
+    void markStaminaSynced();
+
     boolean isSharinganActive();
 
     void setSharinganActive(boolean active);

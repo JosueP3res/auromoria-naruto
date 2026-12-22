@@ -163,6 +163,15 @@ public final class ModNetwork {
             ToggleDojutsuPacket::handle,
             Optional.of(NetworkDirection.PLAY_TO_SERVER)
         );
+
+        CHANNEL.registerMessage(
+            nextId(),
+            SyncStaminaPacket.class,
+            SyncStaminaPacket::encode,
+            SyncStaminaPacket::decode,
+            SyncStaminaPacket::handle,
+            Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
     }
 
     public static void syncToPlayer(ServerPlayerEntity player) {
@@ -172,6 +181,7 @@ public final class ModNetwork {
         NinjaDataCapability.get(player).ifPresent(data -> {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SyncNinjaDataPacket(data.serializeNBT(), data));
             syncChakra(player, data);
+            syncStamina(player, data);
             syncSkillState(player, data);
         });
     }
@@ -184,6 +194,17 @@ public final class ModNetwork {
             PacketDistributor.PLAYER.with(() -> player),
             new SyncChakraPacket(data.getCurrentChakra(), data.isChargingChakra())
         );
+    }
+
+    public static void syncStamina(ServerPlayerEntity player, INinjaData data) {
+        if (player == null || data == null) {
+            return;
+        }
+        CHANNEL.send(
+            PacketDistributor.PLAYER.with(() -> player),
+            new SyncStaminaPacket(data.getCurrentStamina(), data.isStaminaExhausted())
+        );
+        data.markStaminaSynced();
     }
 
     public static void syncSkillState(ServerPlayerEntity player, INinjaData data) {

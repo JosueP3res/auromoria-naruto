@@ -1027,20 +1027,25 @@ public final class SkillExecutor {
 
         AxisAlignedBB area = player.getBoundingBox().inflate(3.5D, 1.5D, 3.5D);
         List<LivingEntity> targets = world.getEntitiesOfClass(LivingEntity.class, area);
-        for (LivingEntity target : targets) {
-            if (target == player || !target.isAlive()) {
-                continue;
+        NinjaEvents.enterSkillDamageScope();
+        try {
+            for (LivingEntity target : targets) {
+                if (target == player || !target.isAlive()) {
+                    continue;
+                }
+                if (target instanceof PlayerEntity && !NarutoConfig.ALLOW_JUTSU_PVP.get()) {
+                    continue;
+                }
+                if (!target.hurt(DamageSource.playerAttack(player), damage)) {
+                    continue;
+                }
+                Vector3d push = target.position().subtract(player.position()).normalize();
+                if (push.lengthSqr() > 0.001D) {
+                    NinjaEvents.applyScaledPush(target, push.x * 1.1D, 0.45D, push.z * 1.1D);
+                }
             }
-            if (target instanceof PlayerEntity && !NarutoConfig.ALLOW_JUTSU_PVP.get()) {
-                continue;
-            }
-            if (!target.hurt(DamageSource.playerAttack(player), damage)) {
-                continue;
-            }
-            Vector3d push = target.position().subtract(player.position()).normalize();
-            if (push.lengthSqr() > 0.001D) {
-                NinjaEvents.applyScaledPush(target, push.x * 1.1D, 0.45D, push.z * 1.1D);
-            }
+        } finally {
+            NinjaEvents.exitSkillDamageScope();
         }
 
         world.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), player.getY() + 1.0D, player.getZ(), 10, 1.6D, 0.3D, 1.6D, 0.0D);
@@ -1239,7 +1244,7 @@ public final class SkillExecutor {
             NarutoConfig.SENJU_VITALITY_HEAL_NIN_MAX_PERCENT.get().floatValue(),
             data.getCurvedStat(NinjaStat.NINJUTSU)
         );
-        player.heal(healAmount);
+        NinjaEvents.healFromMod(player, healAmount);
 
         int buffTicks = Math.max(10, NinjaEvents.adjustPositiveEffectDuration(
             player, (int) Math.round(NarutoConfig.SENJU_VITALITY_BUFF_DURATION_SEC.get() * 20.0D)

@@ -45,6 +45,15 @@ public final class NinjaFormulas {
     public static final double DEFAULT_CORPO_DEF_X = 12.0D;
     public static final double DEFAULT_SENJU_DEF_X = 7.0D;
 
+    public static final float DEFAULT_BASE_MAX_STAMINA = 100.0F;
+    public static final float DEFAULT_STAMINA_SPRINT_COST_PER_SEC = 4.0F;
+    public static final float DEFAULT_STAMINA_JUMP_COST = 2.5F;
+    public static final float DEFAULT_STAMINA_MELEE_COST = 4.5F;
+    public static final int DEFAULT_STAMINA_MELEE_COOLDOWN_TICKS = 10;
+    public static final float DEFAULT_STAMINA_REGEN_PER_SEC = 9.0F;
+    public static final double DEFAULT_STAMINA_REGEN_DELAY_SEC = 1.5D;
+    public static final float DEFAULT_STAMINA_EXHAUSTED_THRESHOLD = 15.0F;
+
     public static final float MIN_CHAKRA_COST_MULTIPLIER = 0.40F;
 
     private NinjaFormulas() {
@@ -1152,5 +1161,86 @@ public final class NinjaFormulas {
         float offensiveMult = Math.max(0.0F, 1.0F + (attackerBonusPercent / 100.0F));
         float defensiveMult = Math.max(0.0F, 1.0F - (targetResistancePercent / 100.0F));
         return Math.max(0.0F, baseDamage * offensiveMult * defensiveMult);
+    }
+
+    // === 6. Sistema de Stamina ===
+
+    public static float calculateMaxStamina(float baseMax, float attributeOrPassiveBonus, float itemBonus) {
+        return Math.max(1.0F, Math.max(0.0F, baseMax) + Math.max(0.0F, attributeOrPassiveBonus) + itemBonus);
+    }
+
+    public static float calculateStaminaRegenPerSecond(float baseRegenPerSec, float bonusPercent, float flatBonus) {
+        float safeBase = Math.max(0.0F, baseRegenPerSec);
+        float mult = Math.max(0.0F, 1.0F + (bonusPercent / 100.0F));
+        return Math.max(0.0F, (safeBase * mult) + flatBonus);
+    }
+
+    public static boolean canRegenerateStamina(long currentGameTime, long lastStaminaUseTick, double delaySeconds) {
+        if (lastStaminaUseTick < 0L || currentGameTime < lastStaminaUseTick) {
+            return true;
+        }
+        long delayTicks = Math.max(0L, Math.round(Math.max(0.0D, delaySeconds) * 20.0D));
+        return (currentGameTime - lastStaminaUseTick) >= delayTicks;
+    }
+
+    public static float clampStamina(float value, float maxStamina) {
+        return Math.max(0.0F, Math.min(Math.max(1.0F, maxStamina), value));
+    }
+
+    public static boolean updateExhaustedState(float currentStamina, boolean wasExhausted, float maxStamina, float recoveryThreshold) {
+        float safeMax = Math.max(1.0F, maxStamina);
+        float safeCur = clampStamina(currentStamina, safeMax);
+        if (safeCur <= 0.0F) {
+            return true;
+        }
+        if (!wasExhausted) {
+            return false;
+        }
+        float effectiveThreshold = Math.min(safeMax, Math.max(0.0F, recoveryThreshold));
+        return safeCur < effectiveThreshold;
+    }
+
+    public static boolean isDirectPhysicalPlayerAttack(
+        String msgId,
+        boolean hasServerPlayerDirectEntity,
+        boolean sourceEntityMatchesDirect,
+        boolean targetSameAsAttacker,
+        boolean isElementalDamageSource,
+        boolean isProjectile,
+        boolean isMagic,
+        boolean isExplosion,
+        boolean isFire,
+        boolean isBypassInvul,
+        boolean isThorns,
+        boolean insideSkillScope
+    ) {
+        if (insideSkillScope || !hasServerPlayerDirectEntity || !sourceEntityMatchesDirect || targetSameAsAttacker) {
+            return false;
+        }
+        if (isElementalDamageSource || isProjectile || isMagic || isExplosion || isFire || isBypassInvul || isThorns) {
+            return false;
+        }
+        return "player".equals(msgId);
+    }
+
+    // === 7. Comida e Regeneração RPG ===
+
+    public static float calculateFoodEatHeal(float maxHealth, int nutrition, float percentPerNutrition) {
+        if (maxHealth <= 0.0F || nutrition <= 0 || percentPerNutrition <= 0.0F) {
+            return 0.0F;
+        }
+        float pctHeal = maxHealth * ((nutrition * percentPerNutrition) / 100.0F);
+        return Math.max(nutrition * 0.25F, pctHeal);
+    }
+
+    public static float calculateScaledFoodNaturalRegen(float vanillaHealAmount, float maxHealth, float scaleMult) {
+        if (vanillaHealAmount <= 0.0F) {
+            return 0.0F;
+        }
+        if (maxHealth <= 20.0F || scaleMult <= 0.0F) {
+            return vanillaHealAmount;
+        }
+        float scaled = vanillaHealAmount * (maxHealth / 20.0F) * scaleMult;
+        return Math.max(vanillaHealAmount, scaled);
     }
 }

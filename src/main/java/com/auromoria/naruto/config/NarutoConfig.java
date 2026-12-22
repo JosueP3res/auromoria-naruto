@@ -426,6 +426,23 @@ public final class NarutoConfig {
     public static final ForgeConfigSpec.IntValue ITEM_STAT_BONUS_CAP_PERCENT;
     public static final ForgeConfigSpec.IntValue ITEM_STAT_BONUS_CAP_MIN;
 
+    // Stamina
+    public static final ForgeConfigSpec.BooleanValue STAMINA_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue STAMINA_BASE_MAX;
+    public static final ForgeConfigSpec.DoubleValue STAMINA_SPRINT_COST_PER_SEC;
+    public static final ForgeConfigSpec.DoubleValue STAMINA_JUMP_COST;
+    public static final ForgeConfigSpec.DoubleValue STAMINA_MELEE_ATTACK_COST;
+    public static final ForgeConfigSpec.IntValue STAMINA_MELEE_COOLDOWN_TICKS;
+    public static final ForgeConfigSpec.DoubleValue STAMINA_REGEN_PER_SEC;
+    public static final ForgeConfigSpec.DoubleValue STAMINA_REGEN_DELAY_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue STAMINA_EXHAUSTED_RECOVERY_THRESHOLD;
+
+    // Comida / Regeneração RPG
+    public static final ForgeConfigSpec.BooleanValue FOOD_HIDE_VANILLA_BAR;
+    public static final ForgeConfigSpec.BooleanValue FOOD_ALLOW_EAT_WHEN_HURT;
+    public static final ForgeConfigSpec.DoubleValue FOOD_EAT_HEAL_PERCENT_PER_NUTRITION;
+    public static final ForgeConfigSpec.DoubleValue FOOD_NATURAL_REGEN_SCALE_MULT;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
@@ -572,8 +589,8 @@ public final class NarutoConfig {
             .comment("Pontos adicionados ao fator X da defesa 100/(100+X) por Corpo Calejado (padrão 3A: 12.0).")
             .defineInRange("corpoCalejadoDefenseX", 12.0D, 0.0D, 1000.0D);
         VIGOR_SHINOBI_REGEN_PERCENT_PER_2S = builder
-            .comment("Fração da vida máxima regenerada a cada 2s por Vigor Shinobi (0.005 = 0.5% HP Máx/2s).")
-            .defineInRange("vigorShinobiRegenPercentPer2s", 0.005D, 0.0D, 0.5D);
+            .comment("Fração da vida máxima regenerada a cada 2s por Vigor Shinobi (0.002 = 0.2% HP Máx/2s).")
+            .defineInRange("vigorShinobiRegenPercentPer2s", 0.002D, 0.0D, 0.5D);
         REFLEXO_ANBU_DODGE_BONUS = builder
             .comment("Bônus de esquiva concedido por Reflexos da ANBU (padrão 3A: 0.04 = +4%).")
             .defineInRange("reflexoAnbuDodgeBonus", 0.04D, 0.0D, 0.5D);
@@ -762,11 +779,11 @@ public final class NarutoConfig {
             .comment("Resistência Física (%) concedida por Fibra de Madeira Senju (padrão: 6.0%).")
             .defineInRange("senjuFibraMadeiraPhysicalResPercent", 6.0D, 0.0D, 100.0D);
         SENJU_SEIVA_VITAL_HEAL_BONUS_PERCENT = builder
-            .comment("Bônus de cura recebida (%) por Seiva Vital Senju (padrão: 20.0%).")
-            .defineInRange("senjuSeivaVitalHealBonusPercent", 20.0D, 0.0D, 200.0D);
+            .comment("Bônus de cura recebida (%) por Seiva Vital Senju (padrão: 12.0%).")
+            .defineInRange("senjuSeivaVitalHealBonusPercent", 12.0D, 0.0D, 200.0D);
         SENJU_SEIVA_VITAL_MAX_BONUS_HP_PER_HEAL = builder
-            .comment("Teto máximo de HP extra adicionado por Seiva Vital em uma única cura (padrão: 8.0 HP).")
-            .defineInRange("senjuSeivaVitalMaxBonusHpPerHeal", 8.0D, 0.0D, 1000.0D);
+            .comment("Teto máximo de HP extra adicionado por Seiva Vital em uma única cura (padrão: 4.0 HP).")
+            .defineInRange("senjuSeivaVitalMaxBonusHpPerHeal", 4.0D, 0.0D, 1000.0D);
         SENJU_RAIZES_PROFUNDAS_KNOCKBACK_RES = builder
             .comment("Resistência a repulsão de Raízes Profundas (0.40 = -40% repulsão).")
             .defineInRange("senjuRaizesProfundasKnockbackRes", 0.40D, 0.0D, 1.0D);
@@ -780,11 +797,11 @@ public final class NarutoConfig {
             .comment("Tempo fora de combate (s) para ativar Harmonia Natural Senju (padrão: 5.0s).")
             .defineInRange("senjuHarmoniaOutOfCombatSec", 5.0D, 1.0D, 120.0D);
         SENJU_HARMONIA_HP_PERCENT_PER_SEC = builder
-            .comment("Regeneração fora de combate (% HP máx/s) de Harmonia Natural (padrão: 1.0%).")
-            .defineInRange("senjuHarmoniaHpPercentPerSec", 1.0D, 0.0D, 25.0D);
+            .comment("Regeneração fora de combate (% HP máx/s) de Harmonia Natural (padrão: 0.4%).")
+            .defineInRange("senjuHarmoniaHpPercentPerSec", 0.40D, 0.0D, 25.0D);
         SENJU_HARMONIA_MAX_HP_PER_SEC = builder
-            .comment("Teto absoluto de HP/s regenerado por Harmonia Natural (padrão: 5.0 HP/s).")
-            .defineInRange("senjuHarmoniaMaxHpPerSec", 5.0D, 0.0D, 500.0D);
+            .comment("Teto absoluto de HP/s regenerado por Harmonia Natural (padrão: 2.5 HP/s).")
+            .defineInRange("senjuHarmoniaMaxHpPerSec", 2.5D, 0.0D, 500.0D);
         SENJU_HARMONIA_CHAKRA_PERCENT_PER_SEC = builder
             .comment("Regeneração fora de combate (% CK máx/s) de Harmonia Natural (padrão: 3.0%).")
             .defineInRange("senjuHarmoniaChakraPercentPerSec", 3.0D, 0.0D, 50.0D);
@@ -1154,6 +1171,51 @@ public final class NarutoConfig {
         ITEM_STAT_BONUS_CAP_MIN = builder
             .comment("Piso mínimo do teto de bônus de item em pontos quando itemStatBonusCapPercent > 0 (padrão: 20).")
             .defineInRange("itemStatBonusCapMin", 20, 0, 10_000);
+        builder.pop();
+
+        builder.push("stamina");
+        STAMINA_ENABLED = builder
+            .comment("Ativa ou desativa o sistema de stamina física (padrão: true).")
+            .define("staminaEnabled", true);
+        STAMINA_BASE_MAX = builder
+            .comment("Valor base máximo de stamina do personagem (padrão: 100.0).")
+            .defineInRange("staminaBaseMax", 100.0D, 1.0D, 100_000.0D);
+        STAMINA_SPRINT_COST_PER_SEC = builder
+            .comment("Custo de stamina por segundo durante a corrida (padrão: 4.0).")
+            .defineInRange("staminaSprintCostPerSec", 4.0D, 0.0D, 1_000.0D);
+        STAMINA_JUMP_COST = builder
+            .comment("Custo de stamina por pulo (padrão: 2.5).")
+            .defineInRange("staminaJumpCost", 2.5D, 0.0D, 1_000.0D);
+        STAMINA_MELEE_ATTACK_COST = builder
+            .comment("Custo de stamina ao acertar um ataque físico direto que cause dano (padrão: 4.5).")
+            .defineInRange("staminaMeleeAttackCost", 4.5D, 0.0D, 1_000.0D);
+        STAMINA_MELEE_COOLDOWN_TICKS = builder
+            .comment("Intervalo mínimo em ticks entre cobranças de stamina por ataque físico para evitar spam/multi-hit (padrão: 10 ticks = 0.5s).")
+            .defineInRange("staminaMeleeCooldownTicks", 10, 0, 200);
+        STAMINA_REGEN_PER_SEC = builder
+            .comment("Regeneração passiva de stamina por segundo fora de esforço físico (padrão: 9.0).")
+            .defineInRange("staminaRegenPerSec", 9.0D, 0.0D, 1_000.0D);
+        STAMINA_REGEN_DELAY_SECONDS = builder
+            .comment("Atraso em segundos após esforço físico antes de iniciar a regeneração de stamina (padrão: 1.5s).")
+            .defineInRange("staminaRegenDelaySeconds", 1.5D, 0.0D, 60.0D);
+        STAMINA_EXHAUSTED_RECOVERY_THRESHOLD = builder
+            .comment("Quantidade mínima de stamina necessária para sair do estado visual de exaustão (padrão: 15.0).")
+            .defineInRange("staminaExhaustedRecoveryThreshold", 15.0D, 0.0D, 10_000.0D);
+        builder.pop();
+
+        builder.push("comida");
+        FOOD_HIDE_VANILLA_BAR = builder
+            .comment("Oculta os ícones de comida (pernis) da HUD vanilla do Minecraft (padrão: true).")
+            .define("foodHideVanillaBar", true);
+        FOOD_ALLOW_EAT_WHEN_HURT = builder
+            .comment("Permite comer alimentos normais mesmo com fome cheia quando estiver com vida abaixo do máximo (padrão: true).")
+            .define("foodAllowEatWhenHurt", true);
+        FOOD_EAT_HEAL_PERCENT_PER_NUTRITION = builder
+            .comment("Cura instantânea (% da Vida Máxima) por ponto de nutrição ao terminar de comer (padrão: 0.5% -> Bife 8 = 4% HP).")
+            .defineInRange("foodEatHealPercentPerNutrition", 0.50D, 0.0D, 25.0D);
+        FOOD_NATURAL_REGEN_SCALE_MULT = builder
+            .comment("Multiplicador de escala da regeneração natural da fome com a Vida Máxima (padrão: 0.15 -> 0.75% HP máx por tick vanilla de 1 HP).")
+            .defineInRange("foodNaturalRegenScaleMult", 0.15D, 0.0D, 5.0D);
         builder.pop();
 
         SPEC = builder.build();
